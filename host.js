@@ -141,6 +141,7 @@
       return `<span class="chip" style="border-color:${x.color};opacity:${online(t) ? 1 : .45};font-size:18px;min-height:48px">${showDone ? (d ? "✓ " : "… ") : ""}<span style="width:10px;height:10px;border-radius:50%;background:${x.color}"></span>${esc(x.name)}${H.phase === "lobby" ? ` <button data-h="kick" data-t="${t}" aria-label="Remove" style="color:var(--mut);font-size:18px;padding:0 4px">×</button>` : ""}</span>`; }).join("") || '<span class="mut">No groups yet.</span>'}</div>`;
   }
   function question(id) {
+    if (id === "warm") return `<div class="stage">${A.WQ.map((x, i) => `<div class="card" style="padding:12px 18px"><div style="font-size:clamp(17px,2vw,22px);font-weight:600"><span class="mono mut">${i + 1}</span> ${esc(x.q)}</div><div class="mut" style="font-size:15px">${x.o.map((o, j) => "ABCD"[j] + ") " + esc(o)).join(" · ")}</div></div>`).join("")}</div>`;
     if (id === "scope") return `<div class="stage">${A.SC.map((s, i) => `<div class="card row" style="padding:14px 18px"><span class="mono mut" style="font-size:22px">${i + 1}</span><span style="font-size:clamp(18px,2.2vw,26px);font-weight:600">${esc(s.q)}</span></div>`).join("")}</div>`;
     if (id === "relay") return svgTree(A.RELAY, { H: 470, look: n => n.t === "leaf" ? {} : { box: true } });
     if (id === "cross") return svgTree(A.RELAY, { H: 470, look: n => n.t === "leaf" || n.id === "A" ? {} : { tag: fmt(A.minimax(n)) } });
@@ -161,10 +162,11 @@
       <div class="card stage"><div class="k">1 · One device per group opens</div><div class="mono" style="font-size:clamp(16px,1.8vw,22px);word-break:break-all">${esc(url)}</div>
       <div class="k">2 · or goes to the site and types the code</div><div class="mono" style="font-size:clamp(64px,10vw,120px);font-weight:700;letter-spacing:.12em;color:var(--max);line-height:1">${esc(H.code)}</div>
       <div class="k">3 · Name your group, then wait here</div></div>
+      <div class="card stage"><h3>How to play</h3><ol class="list" style="font-size:17px;margin:0"><li><b>One device per group.</b> Talk it through, then lock your answer.</li><li><b>7 rounds</b>, each harder than the last, each with a timer. Answers lock when time runs out.</li><li><b>Points are automatic.</b> The first perfect answer in a round gets a ⚡ +1 bonus.</li><li>The <b>last round has a wager</b>, so anyone can still win.</li></ol></div>
       <p class="mono no" id="neterr" style="margin:0">${ready ? "" : "Connecting to the game network…"}</p></section>
       <section class="stage"><div style="background:#fff;border-radius:20px;padding:18px;justify-self:center" id="qr"></div>
       <div class="card stage"><div class="bar"><h3>Groups <span class="mono" id="gcount" style="color:var(--max)">${tids().length}</span></h3></div><div id="chips">${teamChips(false)}</div></div>
-      <button class="btn pri huge" id="startb" ${tids().length ? "" : "disabled"}>Start Round 01: Scope Check</button></section></div>
+      <button class="btn pri huge" id="startb" ${tids().length ? "" : "disabled"}>Start Round 01: Warm-up</button></section></div>
       <style>@media(max-width:900px){#lob{grid-template-columns:1fr!important}}</style>`;
     UI.qr($("#qr"), url, Math.min(340, Math.floor(window.innerWidth * .32)));
     $("#startb").onclick = () => startRound(0);
@@ -172,7 +174,7 @@
   function live() {
     const r = ROUNDS[H.ri], locked = H.phase === "locked";
     const done = tids().filter(t => H.teams[t].scores[H.ri]).length;
-    $("#view").innerHTML = `<div class="bar"><div><div class="k">Round ${r.n} of 06 · ${r.topic}</div><h2 style="font-size:clamp(32px,4.5vw,56px)">${r.t}</h2></div>
+    $("#view").innerHTML = `<div class="bar"><div><div class="k">Round ${r.n} of ${String(ROUNDS.length).padStart(2, "0")} · ${r.topic}</div><h2 style="font-size:clamp(32px,4.5vw,56px)">${r.t}</h2></div>
       <div class="row" style="gap:18px">${locked ? `<div class="timer warn" style="font-size:clamp(40px,6vw,72px)">TIME</div>` :
       `<svg width="120" height="120" viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="90" fill="none" stroke="#1C2436" stroke-width="16"/><circle id="ring" cx="100" cy="100" r="90" fill="none" stroke="#FFB020" stroke-width="16" stroke-linecap="round" stroke-dasharray="565" transform="rotate(-90 100 100)"/></svg><div class="timer" id="bigt" style="font-size:clamp(44px,6vw,80px)">–:––</div>`}</div></div>
       <div class="card task" style="font-size:clamp(18px,2vw,24px);margin:14px 0">${esc(r.task)}</div>
@@ -192,7 +194,7 @@
   function vReveal() {
     const r = ROUNDS[H.ri], last = H.ri === ROUNDS.length - 1;
     const rows = tids().map(t => ({ t, x: H.teams[t], s: H.teams[t].scores[H.ri] || { pts: 0 } })).sort((a, b) => (b.s.pts + (b.s.bonus || 0)) - (a.s.pts + (a.s.bonus || 0)));
-    $("#view").innerHTML = `<div class="bar"><div><div class="k">Round ${r.n} of 06 · ${r.topic}</div><h2 style="font-size:clamp(30px,4vw,50px)">${r.t}: the answer</h2></div>
+    $("#view").innerHTML = `<div class="bar"><div><div class="k">Round ${r.n} of ${String(ROUNDS.length).padStart(2, "0")} · ${r.topic}</div><h2 style="font-size:clamp(30px,4vw,50px)">${r.t}: the answer</h2></div>
       <button class="btn pri huge" id="next">${last ? "Final results" : "Next: Round " + ROUNDS[H.ri + 1].n + " · " + ROUNDS[H.ri + 1].t}</button></div>
       <div class="grid" style="grid-template-columns:minmax(0,1.7fr) minmax(280px,1fr);gap:18px;align-items:start;margin-top:14px" id="rv">
       <div class="stage">${A.solution(r.id)}</div>

@@ -10,7 +10,7 @@
   function saveD() { UI.store.set(dk(), D); }
   function loadD() { D = UI.store.get(dk(), null) || fresh(ROUNDS[S.ri].id); }
   function fresh(id) {
-    return { scope: { i: 0, ans: [] }, relay: { seat: 1, v: {}, move: null, sent: false, from: null }, cross: { x: [] },
+    return { warm: { ans: [] }, scope: { i: 0, ans: [] }, relay: { seat: 1, v: {}, move: null, sent: false, from: null }, cross: { x: [] },
       peek: { i: 0, st: [], root: null, move: null, proof: null }, order: { n: 9 }, gambit: { wager: 0, wl: false, root: null, move: null, x: [], a: null, b: null } }[id];
   }
 
@@ -101,6 +101,7 @@
   function detail(id, d) {
     if (!d) return "";
     const li = (ok, t) => `<li class="${ok ? "ok" : "no"}">${ok ? "✓" : "✗"} ${t}</li>`;
+    if (id === "warm") return `<ul class="list">${A.WQ.map((q, i) => li(d[i], (i + 1) + ". " + esc(q.q))).join("")}</ul>`;
     if (id === "scope") return `<ul class="list">${A.SC.map((it, i) => li(d[i][0] && d[i][1] !== false, esc(it.q.length > 40 ? it.q.slice(0, 38) + "…" : it.q))).join("")}</ul>`;
     if (id === "relay") return `<ul class="list">${["MAX level (D, E, F, G)", "MIN level (B, C)", "Root value A", "Move"].map((t, i) => li(d[i], t)).join("")}</ul>`;
     if (id === "cross") return `<ul class="list">${li(d.has9, "Leaf 9 crossed out")}${li(d.hasG, "G subtree crossed out")}${d.wrong ? li(false, "Something alpha-beta does examine was crossed out (0 points)") : ""}</ul>`;
@@ -126,7 +127,13 @@
   function play() {
     const id = ROUNDS[S.ri].id;
     if (!D) loadD();
-    ({ scope: pScope, relay: pRelay, cross: pCross, peek: pPeek, order: pOrder, gambit: pGambit })[id]();
+    ({ warm: pWarm, scope: pScope, relay: pRelay, cross: pCross, peek: pPeek, order: pOrder, gambit: pGambit })[id]();
+  }
+  function pWarm() {
+    $("#view").innerHTML = `${head()}<div class="card task">Eight quick questions. Agree as a group, pick one answer each, then lock.</div>
+    <div class="stage">${A.WQ.map((x, i) => `<div class="card stage"><div class="row"><span class="mono mut">${i + 1}</span><h3 style="font-size:21px">${esc(x.q)}</h3></div>
+      <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))">${x.o.map((o, j) => `<button class="btn" style="text-align:left;font-weight:600;${D.ans[i] === j ? "background:var(--max);color:#1a1200;border-color:var(--max)" : ""}" data-act="wa" data-i="${i}" data-j="${j}">${esc(o)}</button>`).join("")}</div></div>`).join("")}</div>
+    ${submitBar(A.WQ.every((x, i) => D.ans[i] != null))}`;
   }
   function pScope() {
     const it = A.SC;
@@ -201,6 +208,7 @@
 
   function answer() {
     const id = ROUNDS[S.ri].id, d = D || {};
+    if (id === "warm") return { ans: d.ans };
     if (id === "scope") return { ans: d.ans };
     if (id === "relay") return { v: d.v, move: d.move };
     if (id === "cross") return { x: d.x };
@@ -218,6 +226,7 @@
     const act = a.dataset.act, rr = () => { saveD(); play(); };
     switch (act) {
       case "submit": UI.confirmBox("Lock your group's answer?", "Lock it", () => submit(false), "Make sure everyone agrees. It can't be changed."); return;
+      case "wa": D.ans[+a.dataset.i] = +a.dataset.j; rr(); break;
       case "sv": D.ans[+a.dataset.i] = { v: a.dataset.v, asm: null }; rr(); break;
       case "sa": D.ans[+a.dataset.i].asm = a.dataset.k; rr(); break;
       case "rv": UI.pad("Value of " + a.dataset.id, v => { D.v[a.dataset.id] = v; rr(); }); break;

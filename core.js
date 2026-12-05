@@ -86,20 +86,32 @@
     { q: "Rock-paper-scissors", a: "B", br: "turns", why: "Players move at the same time, not in turns." },
     { q: "A GPS app finding the fastest route", a: "B", br: "opp", why: "Only one agent and no opponent: ordinary goal-based search." },
   ];
+  const WQ = [
+    { q: "In adversarial search, the solution is…", o: ["A fixed sequence of moves", "A strategy: a move for every possible opponent reply", "The shortest path to the goal", "A heuristic function"], a: 1, why: "The opponent's replies are unknown, so we need a move ready for every reply." },
+    { q: "\"Zero-sum\" means…", o: ["Both players can win", "The game always ends in a draw", "One player maximizes a value and the other minimizes it", "Players cooperate"], a: 2, why: "One player's gain is exactly the other's loss." },
+    { q: "In minimax, a MIN node ▼ takes…", o: ["The largest child value", "The smallest child value", "The average of its children", "Its first child's value"], a: 1, why: "MIN wants the lowest outcome for MAX." },
+    { q: "Minimax time complexity is…", o: ["O(bm)", "O(m)", "O(b^m)", "O(b^(m/2))"], a: 2, why: "It explores the whole tree: b children per node, m levels deep." },
+    { q: "Minimax space when actions are generated one at a time is…", o: ["O(b^m)", "O(bm)", "O(m)", "O(b)"], a: 2, why: "O(bm) if all actions are generated at once, O(m) if one at a time." },
+    { q: "α (alpha) is…", o: ["The best (highest) value found so far for MAX", "The best (lowest) value found so far for MIN", "The root's final value", "The number of leaves pruned"], a: 0, why: "α is what MAX can already guarantee; β is what MIN can guarantee." },
+    { q: "Alpha-beta stops exploring a node when…", o: ["α < β", "α ≥ β", "A leaf value is very large", "β = 0"], a: 1, why: "When α ≥ β, the rest of that node can't change the decision." },
+    { q: "Compared with minimax, alpha-beta returns…", o: ["A faster but approximate move", "A better move", "The same move", "A random move"], a: 2, why: "It skips only branches that can't influence the decision." },
+  ];
   const ASM = [["det", "Deterministic"], ["obs", "Fully observable"], ["turns", "Players take turns"], ["zero", "Zero-sum"], ["opp", "There is an opponent"]];
   const ROUNDS = [
-    { id: "scope", n: "01", t: "Scope Check", topic: "Adversarial search", secs: 150, max: 8, task: "For each scenario: FITS our assumptions, or BREAKS one? If it breaks, which one?" },
-    { id: "relay", n: "02", t: "Back-Up Relay", topic: "Minimax", secs: 240, max: 4, task: "Pass the device: Seat 1 fills the MAX level, Seat 2 the MIN level, Seat 3 the root and the move, Seat 4 verifies." },
-    { id: "cross", n: "03", t: "Cross It Out", topic: "Alpha-beta", secs: 75, max: 2, task: "Same tree. Cross out every leaf and node alpha-beta never examines." },
-    { id: "peek", n: "04", t: "Pay to Peek", topic: "Alpha-beta", secs: 180, max: 7, task: "Sealed leaves. Open them in order, or prune with a correct proof. Then give the root value and move." },
-    { id: "order", n: "05", t: "Order Matters", topic: "Move ordering", secs: 60, max: 2, task: "Same nine numbers, new order. How many leaves must alpha-beta open?" },
-    { id: "gambit", n: "06", t: "Final Gambit", topic: "Everything + wager", secs: 300, max: 10, task: "Wager first. Then: root value and move, every pruned leaf, and the [α, β] window when H is entered." },
+    { id: "warm", n: "01", t: "Warm-up", topic: "Quick questions", secs: 150, max: 8, task: "Eight quick questions. Pick one answer for each, then lock." },
+    { id: "scope", n: "02", t: "Scope Check", topic: "Adversarial search", secs: 150, max: 8, task: "For each scenario: FITS our assumptions, or BREAKS one? If it breaks, which one?" },
+    { id: "relay", n: "03", t: "Back-Up Relay", topic: "Minimax", secs: 240, max: 4, task: "Pass the device: Seat 1 fills the MAX level, Seat 2 the MIN level, Seat 3 the root and the move, Seat 4 verifies." },
+    { id: "cross", n: "04", t: "Cross It Out", topic: "Alpha-beta", secs: 75, max: 2, task: "Same tree. Cross out every leaf and node alpha-beta never examines." },
+    { id: "peek", n: "05", t: "Pay to Peek", topic: "Alpha-beta", secs: 180, max: 7, task: "Sealed leaves. Open them in order, or prune with a correct proof. Then give the root value and move." },
+    { id: "order", n: "06", t: "Order Matters", topic: "Move ordering", secs: 60, max: 2, task: "Same nine numbers, new order. How many leaves must alpha-beta open?" },
+    { id: "gambit", n: "07", t: "Final Gambit", topic: "Everything + wager", secs: 300, max: 10, task: "Wager first. Then: root value and move, every pruned leaf, and the [α, β] window when H is entered." },
   ];
   const RI = Object.fromEntries(ROUNDS.map((r, i) => [r.id, i]));
 
   // score(roundId, answer, ctx) -> {pts, perfect, detail}
   function score(id, a, ctx = {}) {
     a = a || {};
+    if (id === "warm") { const rows = WQ.map((x, i) => (a.ans || [])[i] === x.a); const pts = rows.filter(Boolean).length; return { pts, perfect: pts === 8, detail: rows }; }
     if (id === "scope") {
       let pts = 0; const rows = SC.map((it, i) => { const x = (a.ans || [])[i] || {}; const c1 = x.v === it.a, c2 = it.a === "B" ? x.asm === it.br : null; pts += (c1 ? 1 : 0) + (c1 && c2 ? 1 : 0); return [c1, c2]; });
       return { pts, perfect: pts === 8, detail: rows };
@@ -144,6 +156,7 @@
 
   // ---------- solutions (shown on host reveal and team result) ----------
   function solution(id) {
+    if (id === "warm") return `<table class="t"><tr><th>#</th><th>Question</th><th>Answer</th><th>Why</th></tr>${WQ.map((x, i) => `<tr><td class="mono">${i + 1}</td><td>${esc(x.q)}</td><td class="ok"><b>${esc(x.o[x.a])}</b></td><td>${esc(x.why)}</td></tr>`).join("")}</table>`;
     if (id === "scope") return `<table class="t"><tr><th>Scenario</th><th>Answer</th><th>Why</th></tr>${SC.map(it => `<tr><td>${esc(it.q)}</td><td class="${it.a === "F" ? "ok" : "no"}"><b>${it.a === "F" ? "FITS" : "BREAKS"}</b></td><td>${esc(it.why)}</td></tr>`).join("")}</table>`;
     if (id === "relay") return svgTree(RELAY, { H: 470, look: n => n.t === "leaf" ? {} : { tag: fmt(minimax(n)), hl: n.id === "A" } }) +
       `<p>D = max(3, 5) = 5 · E = max(6, 9) = 9 · F = max(1, 2) = 2 · G = max(0, −1) = 0 · B = min(5, 9) = 5 · C = min(2, 0) = 0 · <b>A = max(5, 0) = 5 → move B</b>.<br><span class="mut">9 is on the board, but MIN at B would never let MAX reach it.</span></p>`;
@@ -163,5 +176,5 @@
     return "";
   }
 
-  window.ADV = { esc, fmt, enc, dec, T, Lf, RELAY, PEEK, ORDER, GAMBIT, EXAMPLE, nodes, find, minimax, bestMove, alphabeta, PAB, OAB, GAB, RAB, svgTree, SC, ASM, ROUNDS, RI, score, solution };
+  window.ADV = { esc, fmt, enc, dec, T, Lf, RELAY, PEEK, ORDER, GAMBIT, EXAMPLE, nodes, find, minimax, bestMove, alphabeta, PAB, OAB, GAB, RAB, svgTree, SC, ASM, WQ, ROUNDS, RI, score, solution };
 })();
