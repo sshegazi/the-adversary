@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0B0F1A">
+<title>The Adversary</title>
+<meta name="description" content="A live classroom game on adversarial search, minimax and alpha-beta pruning.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0B0F1A;--panel:#151C2D;--panel2:#1C2436;--edge:#3A4560;--ink:#E8ECF4;--mut:#8A94A8;--max:#FFB020;--min:#22D3EE;--red:#FF4D5E;--grn:#34D399;--H:"Space Grotesk",Inter,system-ui,sans-serif;--M:"JetBrains Mono",ui-monospace,Menlo,monospace}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+body{padding-bottom:env(safe-area-inset-bottom)}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button:focus-visible,input:focus-visible{outline:3px solid var(--max);outline-offset:2px}
+h1,h2,h3{font-family:var(--H);line-height:1.08;margin:0;text-wrap:balance}
+.mono{font-family:var(--M)}
+.mut{color:var(--mut)}.ok{color:var(--grn)}.no{color:var(--red)}
+.k{font-size:13px;color:var(--mut);font-weight:600}
+.top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:12px;padding:calc(10px + env(safe-area-inset-top)) max(4vw,16px) 10px;background:rgba(11,15,26,.92);backdrop-filter:blur(8px);border-bottom:1px solid #20283b}
+.brand{display:flex;align-items:center;gap:10px;font-family:var(--H);font-weight:700;letter-spacing:.06em;font-size:15px}
+.dot{width:12px;height:12px;border-radius:50%;background:var(--max);box-shadow:0 0 12px var(--max);flex:none}
+.dot.off{background:var(--red);box-shadow:0 0 12px var(--red)}
+.sp{flex:1}
+.chip{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:6px 14px;border-radius:999px;background:var(--panel2);border:1px solid var(--edge);font-weight:600;font-size:15px;white-space:nowrap}
+.chip b{font-family:var(--M);color:var(--max)}
+main{max-width:1180px;margin:0 auto;padding:20px max(4vw,16px) 80px}
+.btn{min-height:52px;padding:12px 22px;border-radius:14px;background:var(--panel2);border:1px solid var(--edge);font-weight:700;font-size:17px}
+.btn.pri{background:var(--max);color:#1a1200;border-color:var(--max)}
+.btn.go{background:var(--grn);color:#04140d;border-color:var(--grn)}
+.btn.bad{background:var(--red);color:#fff;border-color:var(--red)}
+.btn.huge{min-height:72px;font-size:22px;padding:14px 30px}
+.btn:disabled{opacity:.35;cursor:not-allowed}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.card{background:var(--panel);border:1px solid #232c42;border-radius:18px;padding:20px}
+.stage{display:grid;gap:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;justify-content:space-between}
+.bar h2{font-size:clamp(26px,4vw,40px)}
+.tree{background:var(--panel);border:1px solid #232c42;border-radius:18px;padding:8px}
+.tree svg{width:100%;height:auto;display:block;touch-action:manipulation}
+.tree text{font-family:var(--M);font-weight:700}
+.tap{cursor:pointer}
+.task{font-size:18px}
+.seat{display:inline-block;padding:4px 12px;border-radius:999px;font-weight:700;font-size:14px;color:#111}
+.seg{display:flex;gap:8px;flex-wrap:wrap}
+.seg button{min-width:64px;min-height:52px;border-radius:12px;background:var(--panel2);border:1px solid var(--edge);font-weight:700;font-size:20px;font-family:var(--M)}
+.seg button.on{background:var(--max);color:#1a1200;border-color:var(--max)}
+.slot{min-width:84px;min-height:52px;border-radius:12px;background:var(--bg);border:2px dashed var(--edge);font-family:var(--M);font-weight:700;font-size:22px;padding:0 12px}
+.slot.f{border-style:solid;border-color:var(--max);color:var(--max)}
+.list{margin:0;padding-left:20px}.list li{margin:6px 0}
+.pts{font-family:var(--M);font-size:clamp(40px,8vw,64px);font-weight:700;color:var(--max);line-height:1}
+table.t{border-collapse:collapse;width:100%;font-size:15px}
+table.t td,table.t th{border-bottom:1px solid #263049;padding:10px 8px;text-align:left;vertical-align:top}
+table.t th{color:var(--mut);font-weight:600}
+input.in{font:18px Inter,system-ui;min-height:56px;padding:10px 16px;border-radius:14px;border:1px solid var(--edge);background:var(--bg);color:var(--ink);width:100%}
+.ov{position:fixed;inset:0;z-index:20;background:rgba(5,8,15,.78);display:grid;place-items:center;padding:16px}
+.ov[hidden],.full[hidden]{display:none}
+.sheet{width:min(440px,100%);background:var(--panel);border:1px solid var(--edge);border-radius:22px;padding:20px;display:grid;gap:14px;max-height:92vh;overflow:auto}
+.disp{font-family:var(--M);font-size:40px;font-weight:700;text-align:center;padding:8px;border-radius:12px;background:var(--bg);min-height:64px}
+.keys{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.keys button{min-height:62px;border-radius:14px;background:var(--panel2);border:1px solid var(--edge);font-family:var(--M);font-size:26px;font-weight:700}
+.full{position:fixed;inset:0;z-index:30;display:grid;place-items:center;text-align:center;padding:24px}
+.timer{font-family:var(--M);font-weight:700;font-variant-numeric:tabular-nums}
+.timer.warn{color:var(--red)}
+.hero{display:grid;gap:18px;padding:6vh 0 3vh}
+.hero h1{font-size:clamp(44px,8vw,92px);letter-spacing:.01em}
+.hero p{max-width:58ch;color:var(--mut);font-size:18px;margin:0}
+.oracle{font-family:var(--M);font-size:clamp(18px,2.4vw,26px);color:var(--ink)}
+.oracle::after{content:"▌";animation:blink 1s steps(1) infinite;color:var(--max)}
+@keyframes blink{50%{opacity:0}}
+@keyframes pop{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:none}}
+.pop{animation:pop .45s both}
+body.host main{zoom:1.22;max-width:1240px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top"><div class="brand"><span class="dot" id="dot"></span>THE ADVERSARY</div><span class="sp"></span><div class="row" id="topr"></div></header>
+<main id="view"><section class="hero"><h1>The Adversary</h1><p>Loading…</p></section></main>
+<div class="ov" id="ov" hidden><div class="sheet" id="sheet"></div></div>
+<div class="full" id="full" hidden></div>
+<script src="vendor/peerjs.min.js"></script>
+<script src="vendor/qrcode.js"></script>
+<script src="core.js"></script>
+<script src="net.js"></script>
+<script src="ui.js"></script>
+<script src="team.js"></script>
+<script src="host.js"></script>
+<script>
+{
+  const q = new URLSearchParams(location.search);
+  if (q.has("host")) HOST.start();
+  else if (q.has("join") || q.has("code")) TEAM.start(q.get("join") || q.get("code"));
+  else UI.landing();
+}
+</script>
+</body>
+</html>
