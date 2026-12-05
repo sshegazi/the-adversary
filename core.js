@@ -15,7 +15,7 @@
   const ORDER = grp3([7, 8, 9, 3, 6, 4, 1, 5, 12]);
   const GV = [2, 7, 9, 1, 8, 10, 11, 5, 6, 3, 15, 4], GN = ["E", "F", "G", "H", "I", "J"];
   const GAMBIT = T("A", "max", ["B", "C", "D"].map((n, g) => T(n, "min", [0, 1].map(p => T(GN[g * 2 + p], "max", [0, 1].map(i => { const k = g * 4 + p * 2 + i; return Lf("l" + k, GV[k]); }))))));
-  const EXAMPLE = T("A", "max", [T("B", "min", [Lf("a", 3), Lf("b", 12), Lf("c", 8)]), T("C", "min", [Lf("d", 2), Lf("e", 4), Lf("f", 6)]), T("D", "min", [Lf("g", 14), Lf("h", 5), Lf("i", 2)])]);
+  const EXAMPLE = T("A", "max", [T("B", "min", [Lf("a", 5), Lf("b", 9), Lf("c", 7)]), T("C", "min", [Lf("d", 3), Lf("e", 8), Lf("f", 6)]), T("D", "min", [Lf("g", 10), Lf("h", 6), Lf("i", 4)])]);
 
   function nodes(n, out = []) { out.push(n); n.kids.forEach(k => nodes(k, out)); return out; }
   function find(root, id) { return nodes(root).find(n => n.id === id); }

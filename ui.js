@@ -85,9 +85,9 @@
     <div class="card"><h3 style="color:var(--min)">Minimax</h3><ul class="list"><li>DFS to the leaves, apply utility, back up: <b>MAX = max</b>, <b>MIN = min</b>.</li><li>Root: move to the highest-value child. MAX moves first.</li><li>Complete (finite tree), optimal, time <b>O(b<sup>m</sup>)</b>, space <b>O(bm)</b>, or O(m) one action at a time.</li></ul></div>
     <div class="card"><h3 style="color:var(--max)">Alpha-beta</h3><ul class="list"><li>α = best (highest) for MAX so far; β = best (lowest) for MIN.</li><li>Stop when <b>α ≥ β</b>. Same move as minimax; whole subtrees can be pruned.</li><li>Best ordering O(b<sup>m/2</sup>); random order about O(b<sup>3m/4</sup>).</li></ul></div>
     <div class="card"><h3>Exam traps</h3><ul class="list"><li>The first subtree is always explored fully: there's no α yet.</li><li>Prune only when α ≥ β, not because a value "looks big".</li><li>A huge value in a pruned branch can't matter.</li><li>If nothing comes after the last leaf, there's nothing to prune.</li></ul></div></div>
-    <h3 style="margin:18px 0 8px">Worked example from the slides</h3>
-    ${svgTree(EXAMPLE, { H: 300, look: n => n.t === "leaf" ? { x: n.id === "e" || n.id === "f" } : { tag: { A: "3", B: "3", C: "≤ 2", D: "2" }[n.id], hl: n.id === "A" }, edge: (p, k) => k.id === "e" || k.id === "f" ? "x" : "" })}
-    <p class="mono" style="font-size:14px">B = 3 → α = 3 · C: 2 ≤ 3 → prune the rest · D: 14 and 5 > 3, so keep going; 2 → D = 2 · Root = 3, move B</p>`;
+    <h3 style="margin:18px 0 8px">Worked example</h3>
+    ${svgTree(EXAMPLE, { H: 300, look: n => n.t === "leaf" ? { x: n.id === "e" || n.id === "f" } : { tag: { A: "5", B: "5", C: "≤ 3", D: "4" }[n.id], hl: n.id === "A" }, edge: (p, k) => k.id === "e" || k.id === "f" ? "x" : "" })}
+    <p class="mono" style="font-size:14px">B = 5 → α = 5 · C: 3 ≤ 5 → prune the rest · D: 10 and 6 > 5, so keep going; 4 → D = 4 · Root = 5, move B</p>`;
   }
   function examSheet(asDialog) {
     if (asDialog) { dialog(`<div class="bar"><h2>Exam sheet</h2><button class="btn" data-ui="closesheet">Close</button></div>${examSheetHTML()}`); sheet.style.width = "min(1100px,100%)"; return; }
