@@ -23,12 +23,14 @@
   function nameForm(taken) {
     top();
     $("#view").innerHTML = `<section class="hero" style="padding-top:4vh"><div class="k">Game ${esc(code)}</div><h1 style="font-size:clamp(36px,6vw,64px)">Name your group</h1>
-    <p>One device per group. Pick a famous game-playing AI, or make up your own name.</p></section>
+    <p>One device per group. Choose any name you like: it shows on the big screen and the leaderboard.</p></section>
     <form class="card stage" id="nf" style="max-width:640px">${taken ? `<p class="no" style="margin:0">That name is taken. Try another.</p>` : ""}
-    <input class="in" id="nm" maxlength="20" placeholder="Group name" autocomplete="off">
+    <label class="k" for="nm">Your group name</label>
+    <input class="in" id="nm" maxlength="20" placeholder="Type your group name" autocomplete="off" style="font-size:22px">
+    <div class="k">Need an idea? Tap one, or use it as a starting point:</div>
     <div class="row">${NAMES.map(n => `<button type="button" class="chip" data-n="${esc(n)}">${esc(n)}</button>`).join("")}</div>
     <button class="btn pri huge" type="submit">Join game ${esc(code)}</button></form>`;
-    $("#nf").addEventListener("click", (e) => { const b = e.target.closest("[data-n]"); if (b) $("#nm").value = b.dataset.n; });
+    $("#nf").addEventListener("click", (e) => { const b = e.target.closest("[data-n]"); if (b) { $("#nm").value = b.dataset.n; $("#nm").focus(); } });
     $("#nf").addEventListener("submit", (e) => { e.preventDefault(); const n = $("#nm").value.trim(); if (!n) return; me = { tid: null, name: n }; connect(); });
   }
   function connect() {
