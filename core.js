@@ -11,6 +11,8 @@
   const RELAY = T("A", "max", [T("B", "min", [T("D", "max", [Lf("l0", 3), Lf("l1", 5)]), T("E", "max", [Lf("l2", 6), Lf("l3", 9)])]),
     T("C", "min", [T("F", "max", [Lf("l4", 1), Lf("l5", 2)]), T("G", "max", [Lf("l6", 0), Lf("l7", -1)])])]);
   const grp3 = (vals) => T("A", "max", ["B", "C", "D"].map((n, g) => T(n, "min", [0, 1, 2].map(i => Lf("l" + (g * 3 + i), vals[g * 3 + i])))));
+  const QUICK = T("A", "max", [T("B", "min", [T("D", "max", [Lf("l0", 3), Lf("l1", 7)]), T("E", "max", [Lf("l2", 9), Lf("l3", 1)])]),
+    T("C", "min", [T("F", "max", [Lf("l4", 2), Lf("l5", 4)]), T("G", "max", [Lf("l6", 8), Lf("l7", 6)])])]);
   const PEEK = grp3([3, 6, 4, 8, 7, 9, 5, 1, 12]);
   const ORDER = grp3([7, 8, 9, 3, 6, 4, 1, 5, 12]);
   const GV = [2, 7, 9, 1, 8, 10, 11, 5, 6, 3, 15, 4], GN = ["E", "F", "G", "H", "I", "J"];
@@ -37,7 +39,7 @@
     }
     return { value: ab(root, -Infinity, Infinity), ex, win, pruned };
   }
-  const PAB = alphabeta(PEEK), OAB = alphabeta(ORDER), GAB = alphabeta(GAMBIT), RAB = alphabeta(RELAY);
+  const QAB = alphabeta(QUICK), PAB = alphabeta(PEEK), OAB = alphabeta(ORDER), GAB = alphabeta(GAMBIT), RAB = alphabeta(RELAY);
 
   // ---------- tree SVG ----------
   function svgTree(root, o = {}) {
@@ -98,19 +100,25 @@
   ];
   const ASM = [["det", "Deterministic"], ["obs", "Fully observable"], ["turns", "Players take turns"], ["zero", "Zero-sum"], ["opp", "There is an opponent"]];
   const ROUNDS = [
-    { id: "warm", n: "01", t: "Warm-up", topic: "Quick questions", secs: 150, max: 8, task: "Eight quick questions. Pick one answer for each, then lock." },
-    { id: "scope", n: "02", t: "Scope Check", topic: "Adversarial search", secs: 150, max: 8, task: "For each scenario: FITS our assumptions, or BREAKS one? If it breaks, which one?" },
-    { id: "relay", n: "03", t: "Back-Up Relay", topic: "Minimax", secs: 240, max: 4, task: "Pass the device: Seat 1 fills the MAX level, Seat 2 the MIN level, Seat 3 the root and the move, Seat 4 verifies." },
-    { id: "cross", n: "04", t: "Cross It Out", topic: "Alpha-beta", secs: 75, max: 2, task: "Same tree. Cross out every leaf and node alpha-beta never examines." },
-    { id: "peek", n: "05", t: "Pay to Peek", topic: "Alpha-beta", secs: 180, max: 7, task: "Sealed leaves. Open them in order, or prune with a correct proof. Then give the root value and move." },
-    { id: "order", n: "06", t: "Order Matters", topic: "Move ordering", secs: 60, max: 2, task: "Same nine numbers, new order. How many leaves must alpha-beta open?" },
-    { id: "gambit", n: "07", t: "Final Gambit", topic: "Everything + wager", secs: 300, max: 10, task: "Wager first. Then: root value and move, every pruned leaf, and the [α, β] window when H is entered." },
+    { id: "fill", n: "01", t: "Fill the tree", topic: "Minimax", secs: 180, max: 8, task: "Fill every box from the bottom up: ▲ MAX takes the largest child, ▼ MIN takes the smallest. Then pick MAX's move." },
+    { id: "prune", n: "02", t: "Prune it", topic: "Alpha-beta", secs: 120, max: 2, task: "Same tree. Going left to right, cross out every leaf or node that alpha-beta never needs to look at." },
   ];
   const RI = Object.fromEntries(ROUNDS.map((r, i) => [r.id, i]));
 
   // score(roundId, answer, ctx) -> {pts, perfect, detail}
   function score(id, a, ctx = {}) {
     a = a || {};
+    if (id === "fill") {
+      const v = a.v || {}, ids = ["D", "E", "F", "G", "B", "C", "A"];
+      const c = ids.map(k => v[k] === minimax(find(QUICK, k))); const mv = a.move === bestMove(QUICK);
+      const pts = c.filter(Boolean).length + (mv ? 1 : 0); return { pts, perfect: pts === 8, detail: { c, mv } };
+    }
+    if (id === "prune") {
+      const P = new Set([...Object.keys(QAB.pruned), "G"]), x = new Set(a.x || []);
+      const wrong = [...x].some(k => !P.has(k)), hasE = x.has("l3"), hasG = x.has("G") || (x.has("l6") && x.has("l7"));
+      const pts = wrong ? 0 : (hasE && hasG ? 2 : (hasE || hasG ? 1 : 0));
+      return { pts, perfect: pts === 2, detail: { wrong, hasE, hasG } };
+    }
     if (id === "warm") { const rows = WQ.map((x, i) => (a.ans || [])[i] === x.a); const pts = rows.filter(Boolean).length; return { pts, perfect: pts === 8, detail: rows }; }
     if (id === "scope") {
       let pts = 0; const rows = SC.map((it, i) => { const x = (a.ans || [])[i] || {}; const c1 = x.v === it.a, c2 = it.a === "B" ? x.asm === it.br : null; pts += (c1 ? 1 : 0) + (c1 && c2 ? 1 : 0); return [c1, c2]; });
@@ -156,6 +164,11 @@
 
   // ---------- solutions (shown on host reveal and team result) ----------
   function solution(id) {
+    if (id === "fill") return svgTree(QUICK, { H: 470, look: n => n.t === "leaf" ? {} : { tag: fmt(minimax(n)), hl: n.id === "A" } }) +
+      `<p>D = max(3, 7) = 7 · E = max(9, 1) = 9 · F = max(2, 4) = 4 · G = max(8, 6) = 8<br>B = min(7, 9) = 7 · C = min(4, 8) = 4<br><b>A = max(7, 4) = 7 → MAX plays B</b></p>`;
+    if (id === "prune") { const P = new Set(["l3", "G", "l6", "l7"]);
+      return svgTree(QUICK, { H: 470, look: n => n.id === "A" ? { tag: "7", hl: true } : n.t === "leaf" ? { x: P.has(n.id) } : { tag: n.id === "E" ? "≥ 9" : n.id === "C" ? "≤ 4" : P.has(n.id) ? "" : fmt(minimax(n)), x: P.has(n.id) }, edge: (p, k) => P.has(k.id) ? "x" : "" }) +
+      `<ol class="list"><li>D = 7, so B ≤ 7.</li><li>E's first leaf is 9 ≥ 7: MIN at B will never pick E → <b>skip the 1</b>. B = 7, so MAX has α = 7.</li><li>F = 4, so C ≤ 4, and 4 ≤ 7: MAX will never pick C → <b>skip all of G (8 and 6)</b>.</li><li>Root = 7, move B: the same answer as round 1.</li></ol>`; }
     if (id === "warm") return `<table class="t"><tr><th>#</th><th>Question</th><th>Answer</th><th>Why</th></tr>${WQ.map((x, i) => `<tr><td class="mono">${i + 1}</td><td>${esc(x.q)}</td><td class="ok"><b>${esc(x.o[x.a])}</b></td><td>${esc(x.why)}</td></tr>`).join("")}</table>`;
     if (id === "scope") return `<table class="t"><tr><th>Scenario</th><th>Answer</th><th>Why</th></tr>${SC.map(it => `<tr><td>${esc(it.q)}</td><td class="${it.a === "F" ? "ok" : "no"}"><b>${it.a === "F" ? "FITS" : "BREAKS"}</b></td><td>${esc(it.why)}</td></tr>`).join("")}</table>`;
     if (id === "relay") return svgTree(RELAY, { H: 470, look: n => n.t === "leaf" ? {} : { tag: fmt(minimax(n)), hl: n.id === "A" } }) +
@@ -176,5 +189,5 @@
     return "";
   }
 
-  window.ADV = { esc, fmt, enc, dec, T, Lf, RELAY, PEEK, ORDER, GAMBIT, EXAMPLE, nodes, find, minimax, bestMove, alphabeta, PAB, OAB, GAB, RAB, svgTree, SC, ASM, WQ, ROUNDS, RI, score, solution };
+  window.ADV = { esc, fmt, enc, dec, T, Lf, RELAY, QUICK, PEEK, ORDER, GAMBIT, EXAMPLE, nodes, find, minimax, bestMove, alphabeta, PAB, OAB, GAB, RAB, svgTree, SC, ASM, WQ, ROUNDS, RI, score, solution };
 })();

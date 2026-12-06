@@ -132,7 +132,6 @@
   function menu() {
     UI.dialog(`<h3>Presenter menu</h3>
     <button class="btn" data-h="qr">Show the join QR code</button>
-    <button class="btn" data-ui="sheet">Exam sheet</button>
     ${H.phase !== "lobby" ? ROUNDS.map((r, i) => `<button class="btn" data-h="jump" data-i="${i}">Restart Round ${r.n}: ${r.t}</button>`).join("") : ""}
     <button class="btn bad" data-h="newgame">End this game and start a new one</button><button class="btn" data-ui="close">Close</button>`);
   }
@@ -141,6 +140,8 @@
       return `<span class="chip" style="border-color:${x.color};opacity:${online(t) ? 1 : .45};font-size:18px;min-height:48px">${showDone ? (d ? "✓ " : "… ") : ""}<span style="width:10px;height:10px;border-radius:50%;background:${x.color}"></span>${esc(x.name)}${H.phase === "lobby" ? ` <button data-h="kick" data-t="${t}" aria-label="Remove" style="color:var(--mut);font-size:18px;padding:0 4px">×</button>` : ""}</span>`; }).join("") || '<span class="mut">No groups yet.</span>'}</div>`;
   }
   function question(id) {
+    if (id === "fill") return svgTree(A.QUICK, { H: 470, look: n => n.t === "leaf" ? {} : { box: true } });
+    if (id === "prune") return svgTree(A.QUICK, { H: 470, look: n => n.t === "leaf" || n.id === "A" ? {} : { tag: fmt(A.minimax(n)) } });
     if (id === "warm") return `<div class="stage">${A.WQ.map((x, i) => `<div class="card" style="padding:12px 18px"><div style="font-size:clamp(17px,2vw,22px);font-weight:600"><span class="mono mut">${i + 1}</span> ${esc(x.q)}</div><div class="mut" style="font-size:15px">${x.o.map((o, j) => "ABCD"[j] + ") " + esc(o)).join(" · ")}</div></div>`).join("")}</div>`;
     if (id === "scope") return `<div class="stage">${A.SC.map((s, i) => `<div class="card row" style="padding:14px 18px"><span class="mono mut" style="font-size:22px">${i + 1}</span><span style="font-size:clamp(18px,2.2vw,26px);font-weight:600">${esc(s.q)}</span></div>`).join("")}</div>`;
     if (id === "relay") return svgTree(A.RELAY, { H: 470, look: n => n.t === "leaf" ? {} : { box: true } });
@@ -162,11 +163,11 @@
       <div class="card stage"><div class="k">1 · One device per group opens</div><div class="mono" style="font-size:clamp(16px,1.8vw,22px);word-break:break-all">${esc(url)}</div>
       <div class="k">2 · or goes to the site and types the code</div><div class="mono" style="font-size:clamp(64px,10vw,120px);font-weight:700;letter-spacing:.12em;color:var(--max);line-height:1">${esc(H.code)}</div>
       <div class="k">3 · Name your group, then wait here</div></div>
-      <div class="card stage"><h3>How to play</h3><ol class="list" style="font-size:17px;margin:0"><li><b>One device per group.</b> Talk it through, then lock your answer.</li><li><b>7 rounds</b>, each harder than the last, each with a timer. Answers lock when time runs out.</li><li><b>Points are automatic.</b> The first perfect answer in a round gets a ⚡ +1 bonus.</li><li>The <b>last round has a wager</b>, so anyone can still win.</li></ol></div>
+      <div class="card stage"><h3>How to play</h3><ol class="list" style="font-size:17px;margin:0"><li><b>One device per group.</b> Talk it through, then lock your answer.</li><li><b>2 quick rounds</b> on one tree: fill it in (minimax), then prune it (alpha-beta). Each has a timer.</li><li><b>Points are automatic.</b> The first perfect answer in a round gets a ⚡ +1 bonus.</li></ol></div>
       <p class="mono no" id="neterr" style="margin:0">${ready ? "" : "Connecting to the game network…"}</p></section>
       <section class="stage"><div style="background:#fff;border-radius:20px;padding:18px;justify-self:center" id="qr"></div>
       <div class="card stage"><div class="bar"><h3>Groups <span class="mono" id="gcount" style="color:var(--max)">${tids().length}</span></h3></div><div id="chips">${teamChips(false)}</div></div>
-      <button class="btn pri huge" id="startb" ${tids().length ? "" : "disabled"}>Start Round 01: Warm-up</button></section></div>
+      <button class="btn pri huge" id="startb" ${tids().length ? "" : "disabled"}>Start Round 01: Fill the tree</button></section></div>
       <style>@media(max-width:900px){#lob{grid-template-columns:1fr!important}}</style>`;
     UI.qr($("#qr"), url, Math.min(340, Math.floor(window.innerWidth * .32)));
     $("#startb").onclick = () => startRound(0);
@@ -209,7 +210,7 @@
     $("#view").innerHTML = `<section class="hero" style="padding:3vh 0 2vh"><div class="oracle">ORACLE's final report</div><h1 style="font-size:clamp(40px,6vw,80px)">${done ? `<span style="color:var(--max)">${esc(list[0].name)}</span> wins` : "Final results"}</h1></section>
       <div class="stage" style="max-width:820px">${shown.map((x) => { const place = list.indexOf(x) + 1; return `<div class="card row pop" style="justify-content:space-between;${place === 1 ? "border-color:var(--max);background:#2a2110" : ""}"><span style="font-family:var(--H);font-size:${place === 1 ? 40 : 26}px;font-weight:700">${place}. ${esc(x.name)}</span><b class="mono" style="font-size:${place === 1 ? 44 : 28}px;color:var(--max)">${x.total}</b></div>`; }).reverse().join("")}</div>
       <div class="row" style="margin-top:20px">${done ? "" : `<button class="btn pri huge" id="nx">${step === n - 1 ? "Reveal the winner" : "Reveal next place"}</button>`}</div>
-      ${done ? `<div class="card stage pop" style="margin-top:24px"><h2>ORACLE has been outplayed.</h2><ul class="list" style="font-size:20px"><li><b style="color:var(--red)">Adversarial search:</b> plan a strategy against an opponent who plays perfectly.</li><li><b style="color:var(--min)">Minimax:</b> MAX takes the max, MIN takes the min; values back up from the leaves.</li><li><b style="color:var(--max)">Alpha-beta:</b> same answer, fewer nodes. Prune when α ≥ β, best moves first.</li></ul><p class="mut">The exam sheet is on every group's device.</p></div><div id="confetti"></div>` : ""}`;
+      ${done ? `<div class="card stage pop" style="margin-top:24px"><h2>ORACLE has been outplayed.</h2></div><div id="confetti"></div>` : ""}`;
     const nx = $("#nx"); if (nx) nx.onclick = () => { H.finalStep++; save(); if (H.finalStep >= n) { UI.beep(523, .15); setTimeout(() => UI.beep(659, .15), 150); setTimeout(() => UI.beep(784, .4), 300); } else UI.beep(440, .1); render(); broadcast(); };
     if (done) confetti();
   }

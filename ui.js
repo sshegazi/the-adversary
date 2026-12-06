@@ -75,7 +75,7 @@
         <button class="btn pri huge" type="submit">Join</button></form>
       <div class="card stage"><h2>Present</h2><p class="mut" style="margin:0">Open this on the laptop connected to the projector. It creates the game code and runs every round.</p>
         <a class="btn" href="?host" style="text-decoration:none;text-align:center;display:block">Open presenter screen</a>
-        <button class="btn" data-ui="sheet">Exam sheet</button></div></div>`;
+        </div></div>`;
     $("#joinf").addEventListener("submit", (e) => { e.preventDefault(); const c = $("#jc").value.trim().toUpperCase(); if (c) location.search = "?join=" + encodeURIComponent(c); });
   }
 

@@ -10,7 +10,7 @@
   function saveD() { UI.store.set(dk(), D); }
   function loadD() { D = UI.store.get(dk(), null) || fresh(ROUNDS[S.ri].id); }
   function fresh(id) {
-    return { warm: { ans: [] }, scope: { i: 0, ans: [] }, relay: { seat: 1, v: {}, move: null, sent: false, from: null }, cross: { x: [] },
+    return { fill: { v: {}, move: null }, prune: { x: [] }, warm: { ans: [] }, scope: { i: 0, ans: [] }, relay: { seat: 1, v: {}, move: null, sent: false, from: null }, cross: { x: [] },
       peek: { i: 0, st: [], root: null, move: null, proof: null }, order: { n: 9 }, gambit: { wager: 0, wl: false, root: null, move: null, x: [], a: null, b: null } }[id];
   }
 
@@ -61,7 +61,7 @@
   function top() {
     $("#dot").classList.toggle("off", !online);
     const t = S.phase === "live" ? `<span class="chip"><span class="timer" id="tmr">–:––</span></span>` : "";
-    $("#topr").innerHTML = me && me.name ? `${t}<span class="chip">${esc(me.name)} <b>${S.total == null ? "?" : S.total || 0}</b></span><button class="chip" data-ui="sheet">Exam sheet</button>` : "";
+    $("#topr").innerHTML = me && me.name ? `${t}<span class="chip">${esc(me.name)} <b>${S.total == null ? "?" : S.total || 0}</b></span>` : "";
   }
   function tick() {
     if (online && Date.now() - lastSent > 4000) { lastSent = Date.now(); send({ t: "ping" }); }
@@ -86,7 +86,7 @@
   function lobby() {
     $("#view").innerHTML = `<section class="hero"><div class="oracle">Group "${esc(me.name)}" registered.</div><h1 style="font-size:clamp(36px,6vw,64px)">You're in.</h1>
     <p>Keep this screen open. When the presenter starts a round, it appears here for everyone at the same time.</p></section>
-    <div class="card stage"><h3>How it works</h3><ol class="list"><li>Your group shares <b>this one device</b>. Talk it through together before you lock an answer.</li><li>Every round has a timer. When it runs out, your answer locks automatically.</li><li>In the Relay, the device moves around the group, one person per level.</li><li>Points are automatic. The first perfect answer in each round gets a <b>+1 lightning bonus</b>.</li></ol></div>
+    <div class="card stage"><h3>How it works</h3><ol class="list"><li>Your group shares <b>this one device</b>. Talk it through together before you lock an answer.</li><li>Every round has a timer. When it runs out, your answer locks automatically.</li><li>Two rounds on the same tree: first fill it in, then prune it.</li><li>Points are automatic. The first perfect answer in each round gets a <b>+1 bonus</b>.</li></ol></div>
     <div class="card stage"><div class="k">Groups in the game</div>${roster()}</div>`;
   }
   function waiting() {
@@ -103,6 +103,8 @@
   function detail(id, d) {
     if (!d) return "";
     const li = (ok, t) => `<li class="${ok ? "ok" : "no"}">${ok ? "✓" : "✗"} ${t}</li>`;
+    if (id === "fill") return `<ul class="list">${["D", "E", "F", "G", "B", "C", "A"].map((k, i) => li(d.c[i], "Box " + k)).join("")}${li(d.mv, "MAX's move")}</ul>`;
+    if (id === "prune") return `<ul class="list">${li(d.hasE, "Leaf 1 (under E) crossed out")}${li(d.hasG, "G and its leaves crossed out")}${d.wrong ? li(false, "Something alpha-beta does look at was crossed out (0 points)") : ""}</ul>`;
     if (id === "warm") return `<ul class="list">${A.WQ.map((q, i) => li(d[i], (i + 1) + ". " + esc(q.q))).join("")}</ul>`;
     if (id === "scope") return `<ul class="list">${A.SC.map((it, i) => li(d[i][0] && d[i][1] !== false, esc(it.q.length > 40 ? it.q.slice(0, 38) + "…" : it.q))).join("")}</ul>`;
     if (id === "relay") return `<ul class="list">${["MAX level (D, E, F, G)", "MIN level (B, C)", "Root value A", "Move"].map((t, i) => li(d[i], t)).join("")}</ul>`;
@@ -117,7 +119,7 @@
     if (S.rank == null) { $("#view").innerHTML = `<section class="hero"><div class="oracle">ORACLE is counting the points…</div><h1 style="font-size:clamp(40px,7vw,80px)">Eyes on the big screen.</h1><p>The final ranking is being revealed now.</p></section>`; return; }
     const win = S.rank === 1;
     $("#view").innerHTML = `<section class="hero"><div class="oracle">${win ? "ORACLE has been outplayed." : "Good game. ORACLE noticed."}</div>
-    <h1 style="font-size:clamp(44px,8vw,96px);color:${win ? "var(--max)" : "var(--ink)"}">${S.rank ? "#" + S.rank : ""} ${esc(me.name)}</h1><p>${S.total} points. Now go revise: the exam sheet below has the whole chapter on one screen.</p></section>${UI.examSheetHTML()}`;
+    <h1 style="font-size:clamp(44px,8vw,96px);color:${win ? "var(--max)" : "var(--ink)"}">${S.rank ? "#" + S.rank : ""} ${esc(me.name)}</h1><p>${S.total} points. Well played!</p></section>`;
   }
 
   // ---------- rounds ----------
@@ -129,7 +131,20 @@
   function play() {
     const id = ROUNDS[S.ri].id;
     if (!D) loadD();
-    ({ warm: pWarm, scope: pScope, relay: pRelay, cross: pCross, peek: pPeek, order: pOrder, gambit: pGambit })[id]();
+    ({ fill: pFill, prune: pPrune, warm: pWarm, scope: pScope, relay: pRelay, cross: pCross, peek: pPeek, order: pOrder, gambit: pGambit })[id]();
+  }
+  function pFill() {
+    const ready = ["A", "B", "C", "D", "E", "F", "G"].every(k => D.v[k] != null) && D.move;
+    $("#view").innerHTML = `${head()}<div class="stage"><div class="card task">Tap each empty box and type its value. Start at the bottom: <b style="color:var(--max)">▲ MAX</b> takes the largest child, <b style="color:var(--min)">▼ MIN</b> takes the smallest.</div>
+    ${svgTree(A.QUICK, { H: 470, look: n => n.t === "leaf" ? {} : { box: true, boxOn: D.v[n.id] != null, tag: fmt(D.v[n.id]), tap: "fv" } })}
+    <div class="card row"><span class="task">Which move does MAX play at the top?</span><div class="seg">${["B", "C"].map(m => `<button class="${D.move === m ? "on" : ""}" data-act="fm" data-m="${m}">${m}</button>`).join("")}</div></div>
+    ${submitBar(ready)}</div>`;
+  }
+  function pPrune() {
+    const x = new Set(D.x);
+    $("#view").innerHTML = `${head()}<div class="stage"><div class="card task">Same tree. Going left to right, tap every leaf or node that <b>alpha-beta never needs to look at</b>. Tap again to undo.</div>
+    ${svgTree(A.QUICK, { H: 470, look: n => n.id === "A" ? {} : n.t === "leaf" ? { x: x.has(n.id), tap: "px" } : { tag: x.has(n.id) ? "" : fmt(A.minimax(n)), x: x.has(n.id), tap: "px" }, edge: (p, k) => x.has(k.id) ? "x" : "" })}
+    ${submitBar(true)}</div>`;
   }
   function pWarm() {
     $("#view").innerHTML = `${head()}<div class="card task">Eight quick questions. Agree as a group, pick one answer each, then lock.</div>
@@ -210,6 +225,8 @@
 
   function answer() {
     const id = ROUNDS[S.ri].id, d = D || {};
+    if (id === "fill") return { v: d.v, move: d.move };
+    if (id === "prune") return { x: d.x };
     if (id === "warm") return { ans: d.ans };
     if (id === "scope") return { ans: d.ans };
     if (id === "relay") return { v: d.v, move: d.move };
@@ -228,6 +245,9 @@
     const act = a.dataset.act, rr = () => { saveD(); play(); };
     switch (act) {
       case "submit": UI.confirmBox("Lock your group's answer?", "Lock it", () => submit(false), "Make sure everyone agrees. It can't be changed."); return;
+      case "fv": UI.pad("Value of " + a.dataset.id, v => { D.v[a.dataset.id] = v; rr(); }); break;
+      case "fm": D.move = a.dataset.m; rr(); break;
+      case "px": { const s2 = new Set(D.x); s2.has(a.dataset.id) ? s2.delete(a.dataset.id) : s2.add(a.dataset.id); D.x = [...s2]; rr(); break; }
       case "wa": D.ans[+a.dataset.i] = +a.dataset.j; rr(); break;
       case "sv": D.ans[+a.dataset.i] = { v: a.dataset.v, asm: null }; rr(); break;
       case "sa": D.ans[+a.dataset.i].asm = a.dataset.k; rr(); break;
